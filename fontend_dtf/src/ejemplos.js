@@ -12,8 +12,8 @@ const muestra = [
 
 function definir(id_tabla, nombre_tabla, titulo, campos, registros) {
   const columnas = Object.entries(campos).map(([campo_nombre, titulo]) => {
-    const filtro = campo_nombre === 'producto'
-    const control = filtro ? 'texto' : 'number'
+    const filtro = true
+    const control = campo_nombre === 'producto' ? 'texto' : 'number'
     return { campo_nombre, titulo, filtro, control, type: control, ordenable: true }
   })
   const filas = columnas.map(() => ({ type: 'label', componente: null, data: {} }))
@@ -21,7 +21,7 @@ function definir(id_tabla, nombre_tabla, titulo, campos, registros) {
 }
 
 export const ejemplos = [
-  definir(41, 'ventas', 'Ventas · noviembre de 2026',
+  definir(41, 'ventas', 'Ventas por producto · noviembre de 2026',
     { producto: 'Producto', unidades: 'Unidades', importe: 'Importe (MXN)' },
     muestra.map(([producto, unidades, precio]) => ({ producto, unidades, importe: unidades * precio }))),
   definir(42, 'stock', 'Por reponer · inventario actual',

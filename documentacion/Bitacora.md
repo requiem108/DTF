@@ -1,15 +1,20 @@
 # DTF · Bitácora principal
-20 de diciembre de 2026 · Análisis, maqueta y entorno Docker listos. Desarrollo de la tienda pendiente.
+21 de diciembre de 2026 · 02 terminado. 03 en proceso.
 
 **Abrir primero [Plan.html](Plan.html)** desde una carpeta local o sincronizada. Los archivos Markdown se pueden leer en el editor. Para presentar solo el diseño abrir [Maqueta.html](Maqueta.html) en el navegador. Todo el ejemplo funciona sin internet.
 
-## Estado vigente · 20 de diciembre de 2026
+## Estado vigente · 21 de diciembre de 2026
+01 aceptado. El visor Vue usa un subconjunto del JSON de Facultades y datos ficticios. Se verificaron la compilación y los filtros independientes de Ventas y Por reponer en Edge. Cuatro servicios activos. Para 06 y 07 usar previos de 24 horas y una carpeta por solicitud aprobada con nombre inicial Reporte AAAA-MM-DD y edición local. Ocultarla al caducar.
+02 terminado. PostgreSQL pasó el control de tiendas, importes y permisos en el volumen local. El visor de 01 todavía usa ejemplos fijos.
+03 en proceso por asignación. Implementar sesiones, cuentas y conexiones de lectura según la tienda. Validar con la [lista de pruebas](Pruebas.md).
+
+## Entorno · 20 de diciembre de 2026
 [00 · Desarrollo Docker, F5 y prompt para el chat 01](bitacoras/00-Entorno.md). Cuatro contenedores desde el inicio por decisión de trabajar en Docker y depurar LangGraph de forma independiente. Reemplaza la propuesta inicial de integrar el grafo en la API. Se probaron recarga, comunicación y puntos de interrupción por protocolo. La base ya tiene volumen y semilla de proyectos. No hay tienda ni IA real todavía. Los cortes siguientes describen el historial.
 
 ## Relevo al siguiente chat
 Objetivo → generar tablas privadas desde una conversación sobre ventas e inventario, con muestras verificadas y aprobación humana. Leer [requerimientos](Requerimientos.md), [arquitectura](Arquitectura.md) y la ficha del segmento. El chat principal coordina contratos, integra resultados y mueve manualmente las tarjetas del plan. Cada chat auxiliar actualiza solo su ficha. Trabajar en ramas separadas si se comparten archivos. No depender del historial del chat.
 
-**Siguiente paso recomendado** → iniciar 01 y 02 de forma independiente. El primero decide qué se puede reutilizar. El segundo fija datos y resultados esperados. Después seguir las dependencias del tablero. Para abrir otro chat copiar el encargo de su ficha y darle acceso a la documentación y al código. Drive guarda documentación. Para continuar en otra PC se necesita también el proyecto DTF y, si se eligen, permisos sobre los submódulos.
+**Siguiente paso recomendado** → abrir [03 · Acceso](bitacoras/03-Acceso.md) y copiar su encargo. Después seguir las dependencias del tablero. Para abrir otro chat copiar el encargo de su ficha y darle acceso a la documentación y al código. Drive guarda documentación. Para continuar en otra PC se necesita también el proyecto DTF y, si se eligen, permisos sobre los submódulos.
 
 ## Corte inicial
 - Código de partida en C:\xampp\htdocs\DTF. Documentación en documentacion y copia de entrega en G:\My Drive\ENSAMBLE\DTF. Usar Drive como referencia para el relevo y conciliar cambios antes de volver a copiar.
@@ -19,9 +24,9 @@ Objetivo → generar tablas privadas desde una conversación sobre ventas e inve
 - Pendientes de validación real → autenticación, SQL y JSON, permisos entre usuarios, inferencia, pausa durable, tablas dinámicas y despliegue. No se ha hecho una prueba de compatibilidad de submódulos ni una demostración con IA.
 
 ## Historial de segmentos
-- [01 · Probar una tabla existente](bitacoras/01-Tabla.md) · pendiente
-- [02 · Crear la tienda de ejemplo](bitacoras/02-Tienda.md) · pendiente
-- [03 · Entrar con cuenta propia](bitacoras/03-Acceso.md) · pendiente
+- [01 · Probar una tabla existente](bitacoras/01-Tabla.md) · terminado
+- [02 · Crear la tienda de ejemplo](bitacoras/02-Tienda.md) · terminado
+- [03 · Entrar con cuenta propia](bitacoras/03-Acceso.md) · en proceso
 - [04 · Entender la pregunta](bitacoras/04-Chat.md) · pendiente
 - [05 · Revisar los primeros resultados](bitacoras/05-Muestras.md) · pendiente
 - [06 · Guardar solo lo aprobado](bitacoras/06-Previos.md) · pendiente

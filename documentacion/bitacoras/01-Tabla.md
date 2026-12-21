@@ -41,3 +41,13 @@ En fontend_dtf/src se modificó App.vue y se agregaron EnsayoTablas.vue (montaje
  
 ## 21 de diciembre de 2026 · Estilo Insight
 App.vue, EnsayoTablas.vue y TablaLectura.vue adoptan cabecera de Ensamble Digital, selector lateral adaptable, SVG propios y total global independiente del filtro. Proyectos queda plegado. En desarrollo las tablas aparecen antes de Probar LangGraph. Docker con debug activo, cuatro servicios saludables, build correcto. Edge comprobó selección, filtro conservado, ancho móvil de 360 px sin desbordamiento de página y respuesta de LangGraph.
+
+## 21 de diciembre de 2026 · Carpeta y filtros por columna
+EnsayoTablas.vue agrupa las dos tablas en Reporte AAAA-MM-DD (fecha local de primera apertura de la muestra), permite plegar y renombrar con el lápiz. Persistencia solo local de una carpeta ficticia. TablaLectura.vue y ejemplos.js sustituyen el filtro único por filtros combinados bajo cada encabezado, texto parcial y números exactos. Actualizados mockups/index.html, pantallas.html y 05/06.png. Edge verificó renombrado tras recargar, plegado, filtros combinados e independientes, limpieza, ancho móvil de 360 px y LangGraph.
+Propuesta para principal y 04/06/07: una carpeta por plan aprobado con ID estable, nombre editable independiente de la fecha y títulos por intención. Falta acordar almacenamiento por usuario, vigencia frente a los previos de 24 horas y filtros en servidor.
+
+
+## Decisión confirmada · Vigencia y nombre del reporte
+- 06 · Cada previo aprobado conserva la vigencia de 24 horas prevista para la demostración.
+- 07 · Una carpeta por solicitud aprobada, con nombre inicial Reporte AAAA-MM-DD según la fecha de creación. El nombre editado se guarda solo en el navegador. Al vencer los previos, la carpeta deja de mostrarse.
+- Siguiente actividad · 02, tienda de ejemplo. El chat principal coordina la semilla, las vistas y los permisos. Los segmentos 06 y 07 incorporarán la vigencia y la presentación de las carpetas.

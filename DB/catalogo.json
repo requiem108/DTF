@@ -1,0 +1,30 @@
+{
+  "ventas_pagadas": {
+    "descripcion": "Un renglón por detalle de venta pagada. Excluye cancelaciones.",
+    "campos": {
+      "tienda_id": "Entero, tienda autorizada",
+      "venta_id": "Entero, ticket. Contar distintos para contar ventas",
+      "detalle_id": "Entero único del renglón",
+      "fecha": "timestamptz del ticket. Intervalo desde inclusivo hasta exclusivo en America/Mexico_City para ambas tiendas",
+      "producto_id": "Entero, clave de producto",
+      "producto": "Texto, nombre del producto",
+      "cantidad": "Entero positivo, unidades vendidas",
+      "precio_unitario": "Decimal MXN por unidad al vender",
+      "importe": "Decimal MXN, cantidad por precio_unitario"
+    },
+    "regla": "Agrupar por producto_id y producto. Sumar cantidad como unidades e importe como importe. Ordenar por la métrica solicitada descendente y producto_id ascendente. Sin renglones devolver lista vacía."
+  },
+  "existencias": {
+    "descripcion": "Un renglón por producto actual, incluso sin ventas. No filtrar por periodo.",
+    "campos": {
+      "tienda_id": "Entero, tienda autorizada",
+      "producto_id": "Entero único de producto",
+      "producto": "Texto, nombre del producto",
+      "existencia": "Entero, unidades actuales",
+      "minimo": "Entero, objetivo en unidades",
+      "faltante": "Entero, máximo entre cero y minimo menos existencia"
+    },
+    "regla": "Por reponer exige faltante > 0. Ordenar por faltante descendente y producto_id ascendente."
+  },
+  "relacion": "Muchos detalles por producto de la misma tienda. No sumar existencias por renglón de venta. Consultar cada vista por separado."
+}

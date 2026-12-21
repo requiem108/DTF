@@ -2,12 +2,11 @@
 import { computed, ref } from 'vue'
 
 const props = defineProps({ tabla: Object, registros: Array, titulo: String })
-const filtro = ref('')
+const filtros = ref({})
 const campo = ref('')
 const ascendente = ref(true)
 const pagina = ref(1)
 const limite = ref(10)
-const buscable = computed(() => props.tabla.columnas.find(c => c.filtro))
 const normalizar = texto => String(texto).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 const moneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })
 
@@ -18,8 +17,13 @@ function ordenar(clave) {
 }
 
 const resultados = computed(() => {
-  const texto = normalizar(filtro.value.trim())
-  const lista = props.registros.filter(r => !texto || normalizar(r[buscable.value.campo_nombre]).includes(texto))
+  const activos = props.tabla.columnas.filter(c => c.filtro && filtros.value[c.campo_nombre]?.trim())
+  const lista = props.registros.filter(r => activos.every(c => {
+    const valor = filtros.value[c.campo_nombre].trim()
+    return c.type === 'number'
+      ? Number(r[c.campo_nombre]) === Number(valor.replace(',', '.'))
+      : normalizar(r[c.campo_nombre]).includes(normalizar(valor))
+  }))
   if (campo.value) lista.sort((a, b) => {
     const x = a[campo.value], y = b[campo.value]
     const comparacion = typeof x === 'number' ? x - y : x.localeCompare(y, 'es')
@@ -33,12 +37,6 @@ const visibles = computed(() => resultados.value.slice((pagina.value - 1) * limi
 
 <template>
   <div>
-    <div v-if="buscable" class="controles">
-      <label>Filtrar por {{ buscable.titulo.toLowerCase() }}
-        <input v-model="filtro" type="search" @input="pagina = 1">
-      </label>
-      <button :disabled="!filtro" @click="filtro = ''; pagina = 1">Limpiar</button>
-    </div>
     <div class="desplazable">
       <table :aria-label="titulo">
         <thead><tr>
@@ -48,6 +46,9 @@ const visibles = computed(() => resultados.value.slice((pagina.value - 1) * limi
               {{ c.titulo }} <span aria-hidden="true">{{ campo !== c.campo_nombre ? '↕' : ascendente ? '↑' : '↓' }}</span>
             </button>
             <template v-else>{{ c.titulo }}</template>
+            <input v-if="c.filtro" v-model="filtros[c.campo_nombre]" type="search"
+              :aria-label="'Filtrar por ' + c.titulo" :inputmode="c.type === 'number' ? 'decimal' : 'search'"
+              :placeholder="c.type === 'number' ? 'Valor exacto' : 'Buscar…'" @input="pagina = 1">
           </th>
         </tr></thead>
         <tbody>
@@ -64,6 +65,7 @@ const visibles = computed(() => resultados.value.slice((pagina.value - 1) * limi
     </div>
     <div class="controles">
       <span role="status">{{ resultados.length }} de {{ registros.length }} productos</span>
+      <button v-if="Object.values(filtros).some(Boolean)" @click="filtros = {}; pagina = 1">Limpiar filtros</button>
       <label>Por página
         <select v-model.number="limite" @change="pagina = 1">
           <option v-for="n in [2, 5, 10]" :key="n">{{ n }}</option>
@@ -79,7 +81,7 @@ const visibles = computed(() => resultados.value.slice((pagina.value - 1) * limi
 <style scoped>
 .controles{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px;font-size:14px;color:var(--muted)}
 label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-input{width:210px;max-width:100%;box-sizing:border-box}
+input{display:block;margin-top:8px;width:100%;min-width:125px;text-align:inherit;font-size:14px;box-sizing:border-box}
 [role=status]{margin-right:auto}
 button:disabled{opacity:.55;cursor:default}
 .desplazable{overflow:auto;margin-top:18px;border:1px solid var(--line);border-radius:12px}
