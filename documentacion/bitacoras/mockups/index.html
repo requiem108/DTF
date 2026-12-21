@@ -1,0 +1,11 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recorrido · Ensamble Insight</title>
+<style>
+body{margin:0;background:#edf0f8;color:#172547;font:16px "Segoe UI",sans-serif}main{margin:auto;width:min(95%,1350px)}header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 0}div{margin-right:auto}small{color:#ad4105;letter-spacing:1px;font-weight:bold}h1{font-size:22px;margin:4px 0}button{background:white;color:inherit;border:1px solid #cfd6e7;border-radius:10px;padding:12px;font:inherit;cursor:pointer}button:last-child{background:#5146e6;color:white}button:disabled{opacity:.45}img{display:block;width:100%;max-height:calc(100vh - 140px);object-fit:contain}p{margin:0;color:#50617e}
+</style><main><header><div><small></small><h1></h1><p></p></div><button onclick="move(-1)">← Anterior</button><button onclick="move(1)">Siguiente →</button></header><a target="_blank"><img></a></main>
+<script>
+const steps=[['Acceder a la tienda','Ana inicia sesión con su cuenta.'],['Hacer una pregunta','Ana combina ventas e inventario en un solo mensaje.'],['Entender el alcance','Insight explica cómo calculará cada resultado.'],['Revisar y decidir','Ana puede ajustar la consulta, cancelar o aprobar las dos tablas.'],['Consultar ventas','El reporte completo incluye los ocho productos vendidos.'],['Planificar la reposición','Ana cambia de reporte y ve que faltan 17 unidades en total.']]
+let i=0
+const el=s=>document.querySelector(s)
+function move(d){i=Math.max(0,Math.min(5,i+d));el('small').textContent='MOCKUP  0'+(i+1)+' / 06';el('h1').textContent=el('img').alt=steps[i][0];el('p').textContent=steps[i][1];el('img').src=el('a').href='0'+(i+1)+'.png';el('button').disabled=!i;el('button:last-child').disabled=i===5}
+onkeydown=e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)};move(0)
+</script></html>

@@ -1,45 +1,149 @@
-# DTF | Demo personal
+# DTF · Base para crear demos con Docker
 
-Proyecto nuevo con datos ficticios. No depende de sistemas externos.
-La carpeta `fontend_dtf` conserva el nombre solicitado.
+DTF reúne una interfaz Vue, una API FastAPI, un agente LangGraph y PostgreSQL. Puedes ejecutar el conjunto desde la raíz, editar el código en tu equipo y depurar una solicitud que atraviesa tres servicios.
 
-- `fontend_dtf/`: Vue 3 y Vite.
-- `MODULOS/`: API Python con FastAPI.
-- `DB/`: PostgreSQL y datos de muestra.
-- `.devcontainer/`: editor de Codespaces con Docker, no un servidor permanente.
-- `compose.yaml`: arranca el frontend, la API y la base.
+**Qué funciona hoy.** El panel consulta tres proyectos ficticios en PostgreSQL. El botón **Probar LangGraph** ejecuta un grafo que devuelve un saludo. Estas dos pruebas permiten validar la infraestructura antes de añadir lógica propia. No necesitas una clave de IA. La tienda, las cuentas y las consultas por chat están en el [plan de desarrollo](documentacion/Plan.html).
 
-## Abrir desde el navegador
+## 1. Levantar la demo
 
-En [GitHub](https://github.com/requiem108/DTF), abre **Code → Codespaces → Create codespace on main**.
-Para retomar desde otra PC, abre el mismo espacio desde https://github.com/codespaces.
-Guarda tu trabajo con commit y push; los cambios no enviados no están respaldados en el repositorio.
-En la pestaña **Ports**, deja el puerto **5173** en **Private** y abre su enlace.
-El repositorio es público, pero la vista previa de desarrollo debe seguir siendo privada.
+Necesitas Docker Desktop con contenedores Linux o Docker Engine con Compose v2 compatible con `--wait`. La primera construcción descarga imágenes y dependencias. Node, Python y PostgreSQL se ejecutan dentro de Docker. VS Code es opcional para arrancar.
 
-## Arrancar y parar
-
-Desde la raíz, en Codespaces o con Docker Desktop:
+Desde la carpeta que contiene [compose.yaml](compose.yaml), ejecuta en la terminal:
 
 ```sh
-docker compose up --build -d
+docker compose version
+docker compose up --build -d --wait
 docker compose ps
 ```
 
-En tu PC abre http://localhost:5173. Vue recarga los cambios en `src/`;
-FastAPI recarga los cambios en `MODULOS/app/`. Si cambias dependencias,
-reconstruye con `docker compose up --build -d`.
+Abre [el panel local](http://127.0.0.1:5173). Comprueba que aparecen las tres tarjetas y pulsa **Probar LangGraph**. Deberías ver `LangGraph recibió «Hola desde DTF»`. Si algo falla, abre estas rutas en el navegador para aislar el problema.
 
-```sh
-docker compose logs -f
-docker compose down
+| Prueba | Recorrido | Resultado esperado |
+|---|---|---|
+| [Salud](http://127.0.0.1:5173/api/salud) | Web → API → PostgreSQL | `{"estado":"ok"}` |
+| [Proyectos](http://127.0.0.1:5173/api/proyectos) | Web → API → tabla `proyectos` | Lista con los tres ejemplos en una instalación nueva |
+| [Grafo](http://127.0.0.1:5173/api/agentes/prueba) | Web → API → agente | JSON con el saludo |
+
+Para detener la demo, ejecuta `docker compose down`. El volumen de datos se conserva. **Evita añadir `-v` si quieres conservar la base.**
+
+## 2. Cómo se comunican los servicios
+
+```mermaid
+flowchart LR
+    navegador["Navegador"] -->|"127.0.0.1:5173"| web["web · Vue y Vite"]
+    web -->|"/api/*"| api["api · FastAPI"]
+    api -->|"db:5432"| db[("db · PostgreSQL 17")]
+    api -->|"agentes:8000/prueba"| agentes["agentes · FastAPI y LangGraph"]
+    db --- volumen[("pgdata")]
 ```
 
-`docker compose down` conserva los datos de este espacio. El SQL inicial
-se ejecuta solamente al crear el volumen. Borrar el Codespace elimina sus
-datos no respaldados. Detén el Codespace desde GitHub al terminar para no
-consumir horas de cómputo. La vista previa no es hospedaje 24/7.
+El navegador descarga Vue y pide rutas relativas como `/api/proyectos`. [Vite](fontend_dtf/vite.config.js) reenvía esas llamadas a `http://api:8000`. La API elige entre consultar la base y llamar al agente. El agente de ejemplo no tiene conexión a la base ni a un proveedor de IA.
 
-El puerto de PostgreSQL no se publica y el frontend escucha solo en localhost.
-La contraseña por defecto es ficticia, solo para esta demo de desarrollo.
-No cambies el puerto a público ni subas credenciales o datos reales.
+Compose crea una red donde cada servicio se encuentra por su nombre. **Dentro de un contenedor, `localhost` apunta a ese mismo contenedor.** Por eso `DB_HOST=db` y `AGENTES_URL=http://agentes:8000`. Tanto la API como el agente pueden escuchar en el puerto interno 8000 sin competir. En desarrollo normal solo se publica la web en la interfaz local.
+
+| Servicio | Punto de entrada | Qué cambiar en otra demo |
+|---|---|---|
+| `web` | [App.vue](fontend_dtf/src/App.vue) | Pantallas, botones y solicitudes a la API |
+| `api` | [main.py](MODULOS/app/main.py) | Rutas, validación, permisos y consultas |
+| `agentes` | [main.py](MODULOS_LANGCHAIN/app/main.py) | Estado, nodos, decisiones y llamadas al modelo cuando se incorpore |
+| `db` | [init.sql](DB/init.sql) | Esquema inicial y datos ficticios |
+
+La carpeta del frontend se llama `fontend_dtf`. Conserva esa escritura o actualiza también Compose y VS Code. La API espera a que PostgreSQL esté listo y la web espera a la API. El agente se inicia en paralelo. Si falla, el panel de proyectos puede seguir funcionando.
+
+## 3. Editar y depurar
+
+Cada Dockerfile define el entorno y el proceso de su servicio. Compose conecta esos procesos, define variables y comparte carpetas locales con los contenedores. Los montajes de código son de solo lectura desde el contenedor. Edita los archivos en tu equipo.
+
+| Si cambias… | Qué sucede |
+|---|---|
+| `fontend_dtf/src/` | Vite detecta el cambio y actualiza la página. `DTF_POLL=true` activa la detección periódica para Docker Desktop. |
+| `MODULOS/app/` o `MODULOS_LANGCHAIN/app/` | Uvicorn reinicia el proceso correspondiente. El estado que solo estaba en memoria se pierde. |
+| Dependencias o Dockerfiles | Reconstruye con `docker compose up --build -d --wait`. En Vue mantén sincronizados `package.json` y `package-lock.json` porque la imagen usa `npm ci`. |
+| `DB/init.sql` | PostgreSQL lo ejecuta al inicializar un volumen vacío. Para una base ya creada aplica una migración. Reconstruir la imagen no modifica sus tablas. |
+
+### Seguir una petición con F5
+
+1. Abre en VS Code la raíz completa del proyecto. Instala las [extensiones recomendadas](.vscode/extensions.json). La configuración del navegador usa Edge.
+2. En [App.vue](fontend_dtf/src/App.vue) marca el `fetch` de `probarAgente`. En [la API](MODULOS/app/main.py) marca la asignación de `url` en `probar_agente`. En [el agente](MODULOS_LANGCHAIN/app/main.py) marca el `return` de `responder`.
+3. En **Ejecutar y depurar** elige **DTF · Completo** y pulsa **F5**. Espera a que se conecten los depuradores y pulsa **Probar LangGraph**. Continúa con F5 en cada pausa.
+4. Con **Mayús+F5** cierras la sesión de depuración. Para dejar los servicios activos sin puertos de depuración, ejecuta la tarea **DTF · Desarrollo sin debugger**. Para apagarlos, usa **DTF · Detener**.
+
+[launch.json](.vscode/launch.json) relaciona las rutas locales con `/app/app` en cada servicio Python. [tasks.json](.vscode/tasks.json) arranca Docker antes de conectar los depuradores. La tarea de F5 equivale al siguiente comando de arranque, seguido de la conexión desde VS Code.
+
+```sh
+docker compose -f compose.yaml -f compose.debug.yaml up --build -d --wait
+```
+
+[compose.debug.yaml](compose.debug.yaml) añade debugpy en `127.0.0.1:5678` para la API y `127.0.0.1:5679` para el agente. Mantén ambos puertos privados. Consulta la [guía de depuración](documentacion/bitacoras/00-Entorno.md) para más detalles.
+
+## 4. Crear tu propia demo a partir de DTF
+
+Ejemplo de adaptación para una librería con una pantalla de existencias y un asistente que sugiere qué reponer.
+
+1. **Aísla tu copia antes del primer arranque.** Copia el proyecto con sus carpetas ocultas, sin credenciales ni volúmenes. En tu copia cambia `name: dtf` por `name: libreria` en Compose. Así tendrás red, contenedores y volumen propios. Copiar solo la carpeta con otro nombre conserva el nombre explícito de Compose y puede afectar a la demo original.
+2. **Evita conflictos de puertos.** Si ejecutas las dos demos al mismo tiempo, cambia en tu copia el puerto del equipo, por ejemplo `127.0.0.1:5174:5173`. Ajusta la URL de Edge en todas las configuraciones de lanzamiento. Si depuras ambas, cambia también los puertos del equipo de `compose.debug.yaml` y sus correspondientes conexiones en `launch.json`.
+3. **Prepara un ejemplo comprobable.** En `DB/init.sql` define libros con título, existencia y mínimo. Incluye un libro con 2 unidades y mínimo 5, y otro con 5 y mínimo 5. El primer libro necesita 3 unidades y el segundo ninguna.
+4. **Expón los datos.** En la API crea `GET /api/libros` siguiendo el patrón de `/api/proyectos`. Comprueba la respuesta desde el navegador antes de cambiar la pantalla.
+5. **Conecta la vista.** En Vue actualiza la ruta de consulta y los campos de las tarjetas. Usa rutas relativas para conservar el mismo código en distintos entornos.
+6. **Añade el agente cuando aporte valor.** Para el ejemplo, la API puede pasar existencias y mínimos al grafo para explicar una recomendación. Define qué recibe y devuelve cada nodo. Si tu demo solo lista libros, puedes retirar el agente, su ruta, el botón y sus referencias de depuración.
+7. **Ensaya desde una copia limpia.** Verifica que otra persona puede seguir el arranque, obtener los resultados esperados y reiniciar sin perder datos. Documenta las variables nuevas con valores ficticios.
+
+## 5. Pasar de desarrollo a exhibición y producción
+
+**Los cuatro servicios ya se ejecutan en contenedores.** Para distribuir la demo hay que construir imágenes que incluyan la aplicación y puedan arrancar sin las carpetas de tu PC. El Compose actual está preparado para desarrollo. El archivo de exhibición y las imágenes de producción quedan por implementar.
+
+| Componente | Desarrollo actual | Preparación para desplegar |
+|---|---|---|
+| Web | [Node y Vite](fontend_dtf/Dockerfile) con `npm run dev` | Compilar con `npm ci` y `npm run build` en una etapa de construcción. Servir `dist/` desde un servidor web y reenviar `/api/` a FastAPI conservando el prefijo. |
+| API y agente | [API](MODULOS/Dockerfile) y [agente](MODULOS_LANGCHAIN/Dockerfile) con recarga | Copiar el código en cada imagen, separar dependencias de depuración y ejecutar Uvicorn sin `--reload`. Retirar rutas de prueba y ajustar tiempos de espera. |
+| PostgreSQL | Volumen local y ejemplos ficticios | Usar un volumen o instancia independiente, migraciones versionadas y credenciales propias. En producción, separar roles y verificar la restauración de respaldos. |
+| Red y configuración | Montajes de código y puertos locales | Publicar solo la entrada web con HTTPS. Mantener internos API, agente y base. Inyectar secretos en ejecución y conservar las comprobaciones de salud. |
+| Entrega | Construcción local desde las fuentes | Publicar imágenes versionadas en un registro autorizado y fijar las versiones en un Compose de despliegue independiente. |
+
+**Orden sugerido para el primer despliegue**
+
+1. Construir y probar las imágenes con versiones identificables. Conservar la versión anterior para poder volver atrás.
+2. Preparar un archivo independiente, por ejemplo `compose.exhibicion.yaml`, sin heredar montajes ni depuradores de desarrollo. Prever cómo inicializar la base desde el paquete de entrega.
+3. Arrancar en otro equipo con datos ficticios y verificar la web, las rutas de negocio, la persistencia y la recuperación ante fallos del agente.
+4. Antes de recibir usuarios o datos reales, implementar autenticación y autorización, límites de consumo, registros sin secretos, monitoreo y un procedimiento probado de actualización y recuperación.
+
+El grafo actual no incluye un modelo de lenguaje. Si usas un proveedor externo, configura su clave solo en el servicio que lo consume. Si eliges alojar un modelo local, calcula por separado sus requisitos de memoria, disco y GPU. La contraseña de ejemplo de PostgreSQL es exclusiva para desarrollo.
+
+## 6. Diagnóstico rápido
+
+```sh
+docker compose config --quiet
+docker compose ps
+docker compose logs --tail 60 web api agentes db
+```
+
+- **El navegador no abre el panel.** Comprueba el puerto 5173 y los registros de `web`. Si cambiaste el puerto, utiliza la URL nueva.
+- **La API responde, pero no hay proyectos.** Comprueba los registros de `db` y la versión del esquema del volumen existente.
+- **El botón devuelve un error 503.** Revisa `agentes` y que `AGENTES_URL` use el nombre del servicio.
+- **El punto de interrupción aparece gris.** Abre la raíz correcta y comprueba que el proceso terminó de recargar. Si hace falta, vuelve a conectar con F5.
+
+## 7. Opcional · GitHub Codespaces
+
+Si tienes autorización para alojar el código en GitHub, crea un repositorio **privado** llamado DTF en la cuenta autorizada.
+Sube el contenido de la carpeta DTF como raíz del repositorio, incluida
+`.devcontainer`. En GitHub: **Code → Codespaces → Create codespace on main**.
+Para retomar desde otra PC, abre el mismo espacio desde https://github.com/codespaces.
+Guarda tu trabajo con commit y push; los cambios no enviados no están respaldados en el repositorio.
+Ejecuta los comandos de arranque del apartado 1 en la terminal del espacio. En la pestaña **Ports**, deja el puerto **5173** en **Private** y abre su enlace.
+
+Si prefieres crear y subir el repositorio desde la terminal, usa GitHub CLI
+con la cuenta autorizada. Estos comandos son para un repo **nuevo**:
+
+```sh
+gh auth status
+git init -b main
+git add .
+git commit -m "Demo inicial de DTF"
+gh repo create DTF --private --source=. --push
+```
+
+Si el repositorio ya existe, comprueba que es el correcto y que es privado
+antes de configurarlo como remoto; no uses los comandos para crearlo de nuevo.
+
+
+Mantén los puertos privados. Guarda los datos que necesites antes de borrar el Codespace y detén el espacio al terminar para evitar consumo adicional. La vista previa es solo para desarrollo.

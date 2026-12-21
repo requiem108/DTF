@@ -1,0 +1,149 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DTF · Frontend",
+      "preLaunchTask": "DTF · Iniciar depuración",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://127.0.0.1:5173",
+      "webRoot": "${workspaceFolder}/fontend_dtf",
+      "sourceMaps": true
+    },
+    {
+      "name": "DTF · FastAPI",
+      "preLaunchTask": "DTF · Iniciar depuración",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5678
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/MODULOS/app",
+          "remoteRoot": "/app/app"
+        }
+      ],
+      "subProcess": true,
+      "justMyCode": true,
+      "windows": {
+        "clientOS": "windows",
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}\\MODULOS\\app",
+            "remoteRoot": "/app/app"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DTF · LangGraph",
+      "preLaunchTask": "DTF · Iniciar depuración",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5679
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/MODULOS_LANGCHAIN/app",
+          "remoteRoot": "/app/app"
+        }
+      ],
+      "subProcess": true,
+      "justMyCode": true,
+      "windows": {
+        "clientOS": "windows",
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}\\MODULOS_LANGCHAIN\\app",
+            "remoteRoot": "/app/app"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DTF · Frontend (grupo)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://127.0.0.1:5173",
+      "webRoot": "${workspaceFolder}/fontend_dtf",
+      "sourceMaps": true,
+      "presentation": {
+        "hidden": true
+      }
+    },
+    {
+      "name": "DTF · FastAPI (grupo)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5678
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/MODULOS/app",
+          "remoteRoot": "/app/app"
+        }
+      ],
+      "subProcess": true,
+      "justMyCode": true,
+      "presentation": {
+        "hidden": true
+      },
+      "windows": {
+        "clientOS": "windows",
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}\\MODULOS\\app",
+            "remoteRoot": "/app/app"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DTF · LangGraph (grupo)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 5679
+      },
+      "pathMappings": [
+        {
+          "localRoot": "${workspaceFolder}/MODULOS_LANGCHAIN/app",
+          "remoteRoot": "/app/app"
+        }
+      ],
+      "subProcess": true,
+      "justMyCode": true,
+      "presentation": {
+        "hidden": true
+      },
+      "windows": {
+        "clientOS": "windows",
+        "pathMappings": [
+          {
+            "localRoot": "${workspaceFolder}\\MODULOS_LANGCHAIN\\app",
+            "remoteRoot": "/app/app"
+          }
+        ]
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "DTF · Completo",
+      "configurations": [
+        "DTF · Frontend (grupo)",
+        "DTF · FastAPI (grupo)",
+        "DTF · LangGraph (grupo)"
+      ],
+      "stopAll": true,
+      "preLaunchTask": "DTF · Iniciar depuración"
+    }
+  ]
+}
