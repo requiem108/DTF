@@ -45,7 +45,7 @@
 
 | Operación | Entrada y salida |
 |---|---|
-| POST /api/sesion · DELETE /api/sesion | Acceso y cierre, cookie de sesión protegida, caducidad y control CSRF. |
+| POST /api/acceso/login · GET /api/acceso/sesion · POST /api/acceso/logout | Acceso y cierre con cookie HttpOnly, caducidad y control CSRF. Las operaciones POST exigen Origin permitido y X-DTF-CSRF: 1. |
 | POST /api/hilos · POST /api/hilos/{id}/mensajes | Texto → 202 con hilo y versión. Proceso en segundo plano. |
 | GET /api/hilos/{id} | Consultar progreso por sondeo hasta aclaración, revisión, listo, cancelación o error. Devuelve plan público, muestras o pestañas según estado. |
 | POST /api/hilos/{id}/decision | Versión, acción aprobar/ajustar/cancelar y comentario opcional → estado o pestañas. Versión obsoleta 409. |

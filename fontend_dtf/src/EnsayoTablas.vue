@@ -1,10 +1,12 @@
 <script setup>
 import { ref, reactive } from 'vue'
-import { ejemplos } from './ejemplos.js'
+import { definirReportes } from './reportes.js'
 import TablaLectura from './TablaLectura.vue'
 
 // Una solicitud ficticia por navegador. La fecha se fija al crearla.
-const clave = 'dtf.demo.centro.solicitud.41-42'
+const props = defineProps({ sesion: Object, resumen: Object })
+const ejemplos = definirReportes(props.resumen)
+const clave = 'dtf.reporte.' + props.sesion.usuario_id
 const hoy = new Date()
 const fecha = [hoy.getFullYear(), hoy.getMonth()+1, hoy.getDate()].map(n => String(n).padStart(2,'0')).join('-')
 const nombre = ref(localStorage.getItem(clave) || 'Reporte ' + fecha)
@@ -65,7 +67,7 @@ const faltantes = ejemplos[1].registros.reduce((s,r) => s + r.faltante, 0)
           </strong>
         </div>
         <TablaLectura :tabla="tabla" :titulo="titulo" :registros="registros" />
-        <footer>Tienda Centro · Datos ficticios</footer>
+        <footer>Tienda {{ sesion.tienda }} · Datos ficticios</footer>
       </article>
     </template>
   </div>

@@ -2,3 +2,4 @@ fastapi==0.124.4
 uvicorn==0.38.0
 psycopg[binary]==3.3.2
 debugpy==1.8.19
+pwdlib[argon2]==0.3.0

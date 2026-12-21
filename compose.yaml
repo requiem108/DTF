@@ -10,6 +10,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./DB/init.sql:/docker-entrypoint-initdb.d/01-demo.sql:ro
       - ./DB/02-tienda.sql:/docker-entrypoint-initdb.d/02-tienda.sql:ro
+      - ./DB/03-acceso.sql:/docker-entrypoint-initdb.d/03-acceso.sql:ro
     healthcheck:
       test: [CMD-SHELL, "pg_isready -U dtf -d dtf"]
       interval: 3s
@@ -31,6 +32,13 @@ services:
       AGENTES_URL: http://agentes:8000
       DB_NAME: dtf
       DB_USER: dtf
+      DTF_CENTRO_PASSWORD: "${DTF_CENTRO_PASSWORD:-}"
+      DTF_NORTE_PASSWORD: "${DTF_NORTE_PASSWORD:-}"
+      DTF_SESSION_SECONDS: "${DTF_SESSION_SECONDS:-28800}"
+      DTF_COOKIE_SECURE: "${DTF_COOKIE_SECURE:-false}"
+      DTF_ORIGINS: "${DTF_ORIGINS:-http://127.0.0.1:5173,http://localhost:5173}"
+      CODESPACE_NAME: "${CODESPACE_NAME:-}"
+      GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}"
       DB_PASSWORD: "${DTF_DB_PASSWORD:-dtf-local-only}"
     volumes:
       - ./MODULOS/app:/app/app:ro

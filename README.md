@@ -2,29 +2,40 @@
 
 DTF reúne una interfaz Vue, una API FastAPI, un agente LangGraph y PostgreSQL. Puedes ejecutar el conjunto desde la raíz, editar el código en tu equipo y depurar una solicitud que atraviesa tres servicios.
 
-**Qué funciona hoy.** El panel consulta tres proyectos ficticios en PostgreSQL. El botón **Probar LangGraph** ejecuta un grafo que devuelve un saludo. Estas dos pruebas permiten validar la infraestructura antes de añadir lógica propia. No necesitas una clave de IA. La tienda, las cuentas y las consultas por chat están en el [plan de desarrollo](documentacion/Plan.html).
+La demo requiere iniciar sesión para consultar reportes. Ana accede a Centro y Leo a Norte. LangGraph sigue disponible desde el panel autenticado.
 
 ## 1. Levantar la demo
 
-Necesitas Docker Desktop con contenedores Linux o Docker Engine con Compose v2 compatible con `--wait`. La primera construcción descarga imágenes y dependencias. Node, Python y PostgreSQL se ejecutan dentro de Docker. VS Code es opcional para arrancar.
+Necesitas Docker Desktop con contenedores Linux o Docker Engine con Compose v2. Ejecuta desde la raíz del proyecto. VS Code es opcional.
 
-Desde la carpeta que contiene [compose.yaml](compose.yaml), ejecuta en la terminal:
+1. Crea un archivo local `.env` ignorado por Git. Define `DTF_CENTRO_PASSWORD` y `DTF_NORTE_PASSWORD` con dos secretos aleatorios distintos, por ejemplo hexadecimales de 24 bytes. En instalaciones nuevas puedes definir también `DTF_DB_PASSWORD`. Para un volumen existente usa la contraseña actual del propietario.
+2. Arranca los servicios y, si el volumen ya existía, aplica las migraciones según [DB/README.md](DB/README.md).
 
-```sh
-docker compose version
+```powershell
 docker compose up --build -d --wait
 docker compose ps
 ```
 
-Abre [el panel local](http://127.0.0.1:5173). Comprueba que aparecen las tres tarjetas y pulsa **Probar LangGraph**. Deberías ver `LangGraph recibió «Hola desde DTF»`. Si algo falla, abre estas rutas en el navegador para aislar el problema.
+3. Configura las contraseñas TCP de los roles desde psql mediante los comandos siguientes. Cuando psql las solicite, introduce los valores correspondientes de `.env`.
 
-| Prueba | Recorrido | Resultado esperado |
-|---|---|---|
-| [Salud](http://127.0.0.1:5173/api/salud) | Web → API → PostgreSQL | `{"estado":"ok"}` |
-| [Proyectos](http://127.0.0.1:5173/api/proyectos) | Web → API → tabla `proyectos` | Lista con los tres ejemplos en una instalación nueva |
-| [Grafo](http://127.0.0.1:5173/api/agentes/prueba) | Web → API → agente | JSON con el saludo |
+```text
+docker compose exec db psql -X -U dtf -d dtf
+\password dtf_centro
+\password dtf_norte
+\q
+```
 
-Para detener la demo, ejecuta `docker compose down`. El volumen de datos se conserva. **Evita añadir `-v` si quieres conservar la base.**
+4. Crea las dos cuentas de la demo. Introduce y confirma una contraseña web distinta para cada cuenta. La operación conserva las cuentas que ya existen.
+
+```powershell
+docker compose exec api python -m app.cuentas_demo
+```
+
+5. Abre [el panel local](http://127.0.0.1:5173). Usa `ana@centro.example` o `leo@norte.example` y su contraseña web. Prueba las dos cuentas a la vez en una ventana normal y otra privada. El botón **Probar LangGraph** debe devolver el saludo del grafo.
+
+`DTF_SESSION_SECONDS` controla la duración en segundos desde el inicio de sesión (28800 por defecto). `DTF_ORIGINS` admite orígenes exactos separados por comas y por defecto permite localhost y 127.0.0.1 en el puerto 5173. Configura `DTF_COOKIE_SECURE=true` para un acceso HTTPS. Codespaces activa la cookie segura y agrega su origen automáticamente. Después de modificar variables, ejecuta de nuevo Compose con el archivo de desarrollo o depuración que estés usando.
+
+[Salud](http://127.0.0.1:5173/api/salud) es pública. Los endpoints de reportes, proyectos y prueba del grafo requieren sesión. Consulta [Pruebas.md](documentacion/Pruebas.md) para verificar acceso y aislamiento. Para detener la demo y conservar los datos ejecuta `docker compose down`.
 
 ## 2. Cómo se comunican los servicios
 

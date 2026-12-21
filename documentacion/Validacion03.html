@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTF · Validación de acceso y tienda</title>
+<style>
+body{font:16px/1.5 system-ui;color:#25344e;background:#f2f5fa;margin:3% auto;width:92%;max-width:1040px}
+header,article{padding:18px;background:white;border-radius:14px;margin:10px 0}
+header,article{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+article div{flex:1 1 440px}article p{margin:4px 0}h1,h2{line-height:1.2}h2{margin-top:32px}
+input,select,button,textarea{font:inherit;color:inherit;padding:8px;border:1px solid #b9c5d8;border-radius:7px;max-width:100%;box-sizing:border-box}
+textarea{width:100%}button{background:#5144a5;color:white;cursor:pointer}
+a{color:#5144a5}article[data-s="1"]{border-left:5px solid #127456}article[data-s="2"]{border-left:5px solid #c03b32}
+output{font-weight:700}article small{white-space:pre-wrap;overflow-wrap:anywhere}
+@media screen{article small{display:none}}@media print{button,textarea,nav,select{display:none}article{break-inside:avoid;border:1px solid #ccc;padding:8px}body{font-size:12px}h2{break-after:avoid}}
+</style>
+<nav><a href="Plan.html">Plan</a> · <a href="http://127.0.0.1:5173" target="_blank" rel="noopener">Abrir DTF</a></nav>
+<h1>Validación de acceso y tienda</h1>
+<p>Ejecuta las pruebas en orden. Usa una ventana normal para Ana y una privada para Leo. Busca las claves de la demo en el archivo local .env con los nombres DTF_DEMO_ANA y DTF_DEMO_LEO. Mantén las contraseñas fuera de las notas.</p>
+<header><label>Responsable <input id="persona" size="16"></label><label>Fecha <input id="fecha" type="date"></label><label>Navegador <input id="navegador" size="12"></label>
+<output id="avance" aria-live="polite"></output><button onclick="window.print()">Imprimir o guardar PDF</button></header>
+<p id="estado"></p><main></main>
+<script>
+const bloques=[
+['Entorno y acceso',[
+['Abre DTF con Docker activo','Aparece el formulario de acceso. En /api/salud se obtiene estado ok.'],
+['Abre /api/tienda/resumen antes de entrar','La respuesta es 401. No aparecen ventas.'],
+['Prueba ana@centro.example con una clave incorrecta','Aparece un aviso y sigues en el formulario.'],
+['Entra con la clave de Ana','Aparecen Ana, Centro y el informe de noviembre de 2026.'],
+['Recarga el panel','La sesión continúa abierta con la misma tienda.']]],
+['Ventas e inventario de Ana',[
+['Abre Ventas y compara con /api/tienda/resumen','Ocho productos, 156 unidades y $17,360 MXN.'],
+['Filtra producto por cafe y unidades por 40','Solo Café de altura con $4,800.'],
+['Abre Por reponer','Tres productos. Faltan 8 cafés, 7 chocolates y 2 tés.'],
+['Filtra te verde y alterna entre tablas','Queda una fila con faltante 2. Ventas conserva los filtros anteriores.'],
+['Limpia Ventas, ordena por importe ascendente y elige dos filas por página','Hay cuatro páginas. Avanza a la segunda, cambia de tabla y vuelve. Se conserva la segunda página.'],
+['Renombra la carpeta como Prueba Ana y recarga','Se conserva el nombre. El botón de carpeta permite plegar y desplegar.'],
+['Pulsa Probar LangGraph','El agente devuelve un saludo que incluye Hola desde DTF.']]],
+['Dos sesiones y separación por tienda',[
+['Entra como leo@norte.example en la ventana privada','Aparecen Leo y Norte. Ana sigue activa en la ventana normal.'],
+['Revisa Ventas de Leo y /api/tienda/resumen','Dos unidades vendidas por $240 MXN.'],
+['Abre Por reponer con Leo','La tabla indica cero productos por reponer.'],
+['En la ventana privada abre /api/tienda/resumen?tienda_id=1','El total sigue en $240. En la ventana normal con tienda_id=2 Ana sigue viendo $17,360.'],
+['Cierra la sesión de Ana, pulsa Atrás y vuelve a abrir el resumen de la API','Sin datos privados de Ana, respuesta 401. Leo sigue conectado en la ventana privada.'],
+['Entra como Leo en la ventana que usó Ana','Solo datos de Norte. La carpeta Prueba Ana y los filtros de Ana quedan fuera del panel.']]],
+['Presentación y cierre',[
+['Reduce el ancho a 360 px y revisa el panel y el login al salir','Los controles siguen accesibles sin desplazamiento horizontal de la página.'],
+['Deja expirar una sesión y solicita el resumen','Al vencer la sesión, la API responde 401 y el panel vuelve al acceso al consultar. La vigencia predeterminada es de 8 horas.'],
+['Cierra las sesiones restantes y recarga ambas ventanas','Se solicita acceso en ambas ventanas.']]]]
+const key='dtf-validacion-03-v1',root=document.querySelector('main')
+let count=0
+for(const [title,tests] of bloques){
+ const heading=document.createElement('h2')
+ heading.textContent=title
+ root.append(heading)
+ for(const [action,expected] of tests){
+  const item=document.createElement('article')
+  item.innerHTML=`<div><strong>${++count}. ${action}</strong><p>${expected}</p></div>
+  <select aria-label="Resultado ${count}"><option>Pendiente</option><option>Correcto</option><option>Falló</option><option>Bloqueado</option></select>
+  <textarea rows="1" aria-label="Observación ${count}" placeholder="Resultado observado o incidencia"></textarea><small></small>`
+  root.append(item)
+ }
+}
+const fields=[...document.querySelectorAll('input,select,textarea')]
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved)fields.forEach((f,i)=>f.value=saved[i])}catch{}
+function update(){
+ const totals=[0,0,0,0]
+ for(const item of root.querySelectorAll('article')){
+  const result=item.querySelector('select')
+  item.dataset.s=result.selectedIndex
+  totals[result.selectedIndex]++
+  item.querySelector('small').textContent=result.value+' · '+item.querySelector('textarea').value
+ }
+ document.querySelector('#avance').textContent=`${count} pruebas · ${totals[0]} pendientes · ${totals[1]} correctas · ${totals[2]} fallidas · ${totals[3]} bloqueadas`
+ const status=document.querySelector('#estado')
+ try{localStorage.setItem(key,JSON.stringify(fields.map(f=>f.value)));status.textContent='Guardado en este navegador. Usa el PDF para compartir el resultado o llevarlo a otro equipo.'}
+ catch{status.textContent='El navegador bloqueó el guardado local. Guarda el PDF antes de cerrar.'}
+}
+document.addEventListener('input',update)
+update()
+</script></html>
