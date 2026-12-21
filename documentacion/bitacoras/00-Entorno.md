@@ -11,7 +11,7 @@
 |---|---|---|
 | DTF · Frontend | fontend_dtf/src/App.vue | fetch de /api/agentes/prueba en probarAgente |
 | DTF · FastAPI | MODULOS/app/main.py | asignación de url en probar_agente |
-| DTF · LangGraph | MODULOS_LANGCHAIN/app/main.py | return dentro de responder |
+| DTF · LangGraph | MODULOS_LANGCHAIN/services/orquestacion/agentes/consultas/nodos.py | return dentro de responder |
 
 Al elegir solo Python, abrir http://127.0.0.1:5173 manualmente. Todas las configuraciones F5 usan la misma tarea de Docker y conectan solo los depuradores seleccionados. El botón de prueba se muestra solo en desarrollo. El endpoint de prueba debe excluirse al preparar la exhibición.
 

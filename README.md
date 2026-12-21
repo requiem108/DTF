@@ -48,7 +48,7 @@ flowchart LR
     db --- volumen[("pgdata")]
 ```
 
-El navegador descarga Vue y pide rutas relativas como `/api/proyectos`. [Vite](fontend_dtf/vite.config.js) reenvía esas llamadas a `http://api:8000`. La API elige entre consultar la base y llamar al agente. El agente de ejemplo no tiene conexión a la base ni a un proveedor de IA.
+El navegador descarga Vue y pide rutas relativas como `/api/proyectos`. [Vite](fontend_dtf/vite.config.js) reenvía esas llamadas a `http://api:8000`. La API elige entre consultar la base y llamar al agente. El botón Probar LangGraph usa un saludo local. La prueba del proveedor de IA se ejecuta desde la terminal.
 
 Compose crea una red donde cada servicio se encuentra por su nombre. **Dentro de un contenedor, `localhost` apunta a ese mismo contenedor.** Por eso `DB_HOST=db` y `AGENTES_URL=http://agentes:8000`. Tanto la API como el agente pueden escuchar en el puerto interno 8000 sin competir. En desarrollo normal solo se publica la web en la interfaz local.
 
@@ -56,7 +56,7 @@ Compose crea una red donde cada servicio se encuentra por su nombre. **Dentro de
 |---|---|---|
 | `web` | [App.vue](fontend_dtf/src/App.vue) | Pantallas, botones y solicitudes a la API |
 | `api` | [main.py](MODULOS/app/main.py) | Rutas, validación, permisos y consultas |
-| `agentes` | [main.py](MODULOS_LANGCHAIN/app/main.py) | Estado, nodos, decisiones y llamadas al modelo cuando se incorpore |
+| `agentes` | [main.py](MODULOS_LANGCHAIN/main.py) | Estado, nodos, decisiones y llamadas al modelo cuando se incorpore |
 | `db` | [init.sql](DB/init.sql) | Esquema inicial y datos ficticios |
 
 La carpeta del frontend se llama `fontend_dtf`. Conserva esa escritura o actualiza también Compose y VS Code. La API espera a que PostgreSQL esté listo y la web espera a la API. El agente se inicia en paralelo. Si falla, el panel de proyectos puede seguir funcionando.
@@ -68,14 +68,14 @@ Cada Dockerfile define el entorno y el proceso de su servicio. Compose conecta e
 | Si cambias… | Qué sucede |
 |---|---|
 | `fontend_dtf/src/` | Vite detecta el cambio y actualiza la página. `DTF_POLL=true` activa la detección periódica para Docker Desktop. |
-| `MODULOS/app/` o `MODULOS_LANGCHAIN/app/` | Uvicorn reinicia el proceso correspondiente. El estado que solo estaba en memoria se pierde. |
+| `MODULOS/app/` o los archivos Python de `MODULOS_LANGCHAIN/main.py`, `MODULOS_LANGCHAIN/MODULOS/` y `MODULOS_LANGCHAIN/services/` | Uvicorn reinicia el proceso correspondiente. El estado que solo estaba en memoria se pierde. |
 | Dependencias o Dockerfiles | Reconstruye con `docker compose up --build -d --wait`. En Vue mantén sincronizados `package.json` y `package-lock.json` porque la imagen usa `npm ci`. |
 | `DB/init.sql` | PostgreSQL lo ejecuta al inicializar un volumen vacío. Para una base ya creada aplica una migración. Reconstruir la imagen no modifica sus tablas. |
 
 ### Seguir una petición con F5
 
 1. Abre en VS Code la raíz completa del proyecto. Instala las [extensiones recomendadas](.vscode/extensions.json). La configuración del navegador usa Edge.
-2. En [App.vue](fontend_dtf/src/App.vue) marca el `fetch` de `probarAgente`. En [la API](MODULOS/app/main.py) marca la asignación de `url` en `probar_agente`. En [el agente](MODULOS_LANGCHAIN/app/main.py) marca el `return` de `responder`.
+2. En [App.vue](fontend_dtf/src/App.vue) marca el `fetch` de `probarAgente`. En [la API](MODULOS/app/main.py) marca la asignación de `url` en `probar_agente`. En [el agente](MODULOS_LANGCHAIN/services/orquestacion/agentes/consultas/nodos.py) marca el `return` de `responder`.
 3. En **Ejecutar y depurar** elige **DTF · Completo** y pulsa **F5**. Espera a que se conecten los depuradores y pulsa **Probar LangGraph**. Continúa con F5 en cada pausa.
 4. Con **Mayús+F5** cierras la sesión de depuración. Para dejar los servicios activos sin puertos de depuración, ejecuta la tarea **DTF · Desarrollo sin debugger**. Para apagarlos, usa **DTF · Detener**.
 
@@ -86,6 +86,34 @@ docker compose -f compose.yaml -f compose.debug.yaml up --build -d --wait
 ```
 
 [compose.debug.yaml](compose.debug.yaml) añade debugpy en `127.0.0.1:5678` para la API y `127.0.0.1:5679` para el agente. Mantén ambos puertos privados. Consulta la [guía de depuración](documentacion/bitacoras/00-Entorno.md) para más detalles.
+
+### Elegir Qwen u OpenAI para los nodos de LangGraph
+
+Añade este bloque al `.env` local de la raíz conservando las variables de acceso existentes. Completa los campos del proveedor elegido. El servicio `agentes` recibe la configuración al recrearse.
+
+```dotenv
+DTF_LLM_PROVIDER=qwen
+QWEN_TIER=hard
+QWEN_URL_HARD=
+QWEN_URL_LITE=
+QWEN_TOKEN=
+QWEN_MODEL=
+OPENAI_MODEL=gpt-6-luna
+OPENAI_API_KEY=
+```
+
+- Qwen usa la URL completa del servidor interno con autorización Bearer. Elige `hard` o `lite`. Deja `QWEN_MODEL` vacío cuando el servidor decide el modelo por ruta. Configúralo solo si el servidor admite un identificador explícito.
+- Para OpenAI escribe la clave oficial en `OPENAI_API_KEY` y cambia `DTF_LLM_PROVIDER=openai`. [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) usa `gpt-6-luna`. El adaptador envía el texto al endpoint oficial Responses con `store=false`. El uso se factura a la cuenta de la API.
+- Para volver al servidor interno basta con `DTF_LLM_PROVIDER=qwen`. Un fallo del proveedor termina la llamada. El selector se controla en el servidor.
+
+Tras editar el archivo, aplica el cambio y prueba con un saludo. Desde la raíz, en modo depuración:
+
+```sh
+docker compose -f compose.yaml -f compose.debug.yaml up -d --no-deps --wait agentes
+docker compose exec -T agentes python -m services.proveedor
+```
+
+En desarrollo normal usa `docker compose up -d --no-deps --wait agentes` para el primer comando. Si acabas de descargar cambios en las dependencias, añade `--build`. El segundo comando hace una petición real al proveedor activo. En el chat 04, importar `modelo` desde `services.proveedor` e invocar `modelo.invoke(texto)` o `await modelo.ainvoke(texto)` desde el nodo pertinente. Validar la salida estructurada en el dominio de consultas.
 
 ## 4. Crear tu propia demo a partir de DTF
 
@@ -118,7 +146,7 @@ Ejemplo de adaptación para una librería con una pantalla de existencias y un a
 3. Arrancar en otro equipo con datos ficticios y verificar la web, las rutas de negocio, la persistencia y la recuperación ante fallos del agente.
 4. Antes de recibir usuarios o datos reales, implementar autenticación y autorización, límites de consumo, registros sin secretos, monitoreo y un procedimiento probado de actualización y recuperación.
 
-El grafo actual no incluye un modelo de lenguaje. Si usas un proveedor externo, configura su clave solo en el servicio que lo consume. Si eliges alojar un modelo local, calcula por separado sus requisitos de memoria, disco y GPU. La contraseña de ejemplo de PostgreSQL es exclusiva para desarrollo.
+Si usas un proveedor externo, configura su clave solo en el servicio que lo consume. Si eliges alojar un modelo local, calcula por separado sus requisitos de memoria, disco y GPU. La contraseña de ejemplo de PostgreSQL es exclusiva para desarrollo.
 
 ## 6. Diagnóstico rápido
 

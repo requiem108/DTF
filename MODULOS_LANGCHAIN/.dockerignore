@@ -1,6 +1,9 @@
 *
 !requirements.txt
-!app/
-!app/**
+!main.py
+!MODULOS/
+!MODULOS/**
+!services/
+!services/**
 **/__pycache__
 **/.env*

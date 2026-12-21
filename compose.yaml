@@ -18,8 +18,19 @@ services:
       retries: 15
   agentes:
     build: ./MODULOS_LANGCHAIN
+    environment:
+      DTF_LLM_PROVIDER: "${DTF_LLM_PROVIDER:-qwen}"
+      QWEN_TIER: "${QWEN_TIER:-hard}"
+      QWEN_URL_HARD: "${QWEN_URL_HARD:-}"
+      QWEN_URL_LITE: "${QWEN_URL_LITE:-}"
+      QWEN_TOKEN: "${QWEN_TOKEN:-}"
+      QWEN_MODEL: "${QWEN_MODEL:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-gpt-6-luna}"
     volumes:
-      - ./MODULOS_LANGCHAIN/app:/app/app:ro
+      - ./MODULOS_LANGCHAIN/main.py:/app/main.py:ro
+      - ./MODULOS_LANGCHAIN/MODULOS:/app/MODULOS:ro
+      - ./MODULOS_LANGCHAIN/services:/app/services:ro
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/salud',timeout=2)"]
       interval: 5s

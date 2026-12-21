@@ -17,7 +17,7 @@
 
 - fontend_dtf → acceso, chat, resumen seguro y pestañas. Solo conoce la API.
 - MODULOS/app → autentica, controla acceso por tienda y propietario, conserva hilos, ejecuta consultas autorizadas y guarda previos.
-- MODULOS_LANGCHAIN/ al mismo nivel que MODULOS → paquete Python separable con schemas.py, estado.py, nodos.py, rutas.py, graph.py y proveedor.py. Recibe catálogo y herramientas limitadas por interfaz, sin importar FastAPI, Vue ni credenciales de tienda. Desde la etapa 00 funciona como servicio Docker independiente agentes con su propio Dockerfile. La API lo llama por HTTP interno. Separar el grafo del adaptador FastAPI al desarrollar el chat.
+- MODULOS_LANGCHAIN/ → servicio independiente de FastAPI. La API principal resuelve la identidad, autoriza el acceso y consulta PostgreSQL. El agente trabaja con el catálogo permitido y las muestras que la API le envía.
 - DB → tiendas, usuarios (tienda, correo único, hash), productos (tienda, nombre, stock, mínimo), ventas (tienda, fecha, estado), detalle (venta, producto, cantidad, precio). Impedir referencias entre tiendas. Vistas permitidas ventas_pagadas y existencias con diccionario de columnas, unidades, relaciones y granularidad. El modelo solo ve ese catálogo y muestras ficticias acotadas.
 
 ## Recorrido de una ejecución
@@ -68,3 +68,16 @@ Ejemplo parcial de respuesta pública de una pestaña. Validar nombres de contro
 
 ## Modelo de datos y servicios
 Ver [diagramas y flujo](Sistema.html). La propuesta detallada normaliza el propietario, hilo, tienda y versión del previo por plan_id → planes → hilos. La unicidad por plan y clave sustituye la clave redundante descrita arriba. Usar cuatro servicios desde el inicio. Ver [entorno de desarrollo](bitacoras/00-Entorno.md).
+
+## Servicio de agentes · Estructura para 04
+
+Referencia de lectura en D:/UCT_PROYECTOS/Agentes/Infografias_Agentes_UCT.html. Implementación propia en MODULOS_LANGCHAIN.
+
+- main.py registra routers. MODULOS/salud.py conserva GET /salud.
+- MODULOS/CONSULTAS/router.py expone GET /prueba y ejecuta el grafo. schemas.py define el contrato HTTP.
+- services/orquestacion/agentes/consultas/ contiene estado.py (datos entre pasos), nodos.py (operaciones) y graph.py (conexiones y compilación). El grafo de diagnóstico usa START → responder → END.
+- En 04 incorporar schemas.py de dominio para el plan estructurado y rutas.py para decidir entre aclaración y plan. Integrar LangChain en el nodo que invoque el modelo. En la revisión posterior, aislar interrupt en su propio nodo con estado persistente. Mantener los contratos HTTP fuera de la lógica del grafo.
+
+## Proveedor para 04
+
+El nodo de planificación usará el Runnable de LangChain `modelo` de `services.proveedor`. Qwen HARD respondió al saludo real. El servidor elige el modelo por ruta y queda por confirmar la versión 3.5. OpenAI Responses usa `gpt-6-luna` con clave oficial local. Se comprobó el selector con respuestas simuladas. Consultar README.md para cambiar DTF_LLM_PROVIDER y recrear agentes. Mantener el diagnóstico /prueba independiente del consumo de IA. El chat 04 debe validar el JSON del plan y resolver aclaraciones.

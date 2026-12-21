@@ -48,8 +48,8 @@
       },
       "pathMappings": [
         {
-          "localRoot": "${workspaceFolder}/MODULOS_LANGCHAIN/app",
-          "remoteRoot": "/app/app"
+          "localRoot": "${workspaceFolder}/MODULOS_LANGCHAIN",
+          "remoteRoot": "/app"
         }
       ],
       "subProcess": true,
@@ -58,8 +58,8 @@
         "clientOS": "windows",
         "pathMappings": [
           {
-            "localRoot": "${workspaceFolder}\\MODULOS_LANGCHAIN\\app",
-            "remoteRoot": "/app/app"
+            "localRoot": "${workspaceFolder}\\MODULOS_LANGCHAIN",
+            "remoteRoot": "/app"
           }
         ]
       }
@@ -114,8 +114,8 @@
       },
       "pathMappings": [
         {
-          "localRoot": "${workspaceFolder}/MODULOS_LANGCHAIN/app",
-          "remoteRoot": "/app/app"
+          "localRoot": "${workspaceFolder}/MODULOS_LANGCHAIN",
+          "remoteRoot": "/app"
         }
       ],
       "subProcess": true,
@@ -127,8 +127,8 @@
         "clientOS": "windows",
         "pathMappings": [
           {
-            "localRoot": "${workspaceFolder}\\MODULOS_LANGCHAIN\\app",
-            "remoteRoot": "/app/app"
+            "localRoot": "${workspaceFolder}\\MODULOS_LANGCHAIN",
+            "remoteRoot": "/app"
           }
         ]
       }
